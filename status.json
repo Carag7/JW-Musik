@@ -1,7 +1,33 @@
 {
-  "letzter_lauf": "2026-11-30T15:20:21Z",
-  "letzter_erfolg": "2026-11-30T15:20:21Z",
+  "letzter_lauf": "2026-11-30T15:29:20Z",
+  "letzter_erfolg": "2026-11-30T15:29:20Z",
   "laeufe": [
+    {
+      "zeit": "2026-11-30T15:29:20Z",
+      "ok": true,
+      "ausloeser": "schedule",
+      "wochen_gefunden": 28,
+      "fehler": [
+        {
+          "zeit": "2026-11-30T15:27:51Z",
+          "schritt": "Seitenabruf, Option 'requests'",
+          "ziel": "https://wol.jw.org/de/wol/meetings/r10/lp-x/2026/49",
+          "meldung": "Seite ohne erwarteten Inhalt (2007 Zeichen: Titel='', Text=\"JavaScript is disabled In order to continue, we need to verify that you're not a robot. This requires JavaScript. Enable JavaScript and then reload the page.\")"
+        },
+        {
+          "zeit": "2026-11-30T15:27:53Z",
+          "schritt": "Seitenabruf, Option 'requests'",
+          "ziel": "https://wol.jw.org/de/wol/d/r10/lp-x/202026405",
+          "meldung": "Seite ohne erwarteten Inhalt (2007 Zeichen: Titel='', Text=\"JavaScript is disabled In order to continue, we need to verify that you're not a robot. This requires JavaScript. Enable JavaScript and then reload the page.\")"
+        },
+        {
+          "zeit": "2026-11-30T15:27:54Z",
+          "schritt": "Seitenabruf, Option 'requests'",
+          "ziel": "https://wol.jw.org/de/wol/d/r10/lp-x/2026566",
+          "meldung": "Seite ohne erwarteten Inhalt (2007 Zeichen: Titel='', Text=\"JavaScript is disabled In order to continue, we need to verify that you're not a robot. This requires JavaScript. Enable JavaScript and then reload the page.\")"
+        }
+      ]
+    },
     {
       "zeit": "2026-11-30T15:20:21Z",
       "ok": true,
