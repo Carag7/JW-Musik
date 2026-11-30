@@ -1,5 +1,5 @@
 {
- "stand": "2026-11-23T16:24:45+00:00",
+ "stand": "2026-11-30T17:21:11+00:00",
  "gesamt": 164,
  "buch": [
   1,
@@ -168,7 +168,7 @@
   164
  ],
  "gefunden": {
-  "karaoke": 57,
+  "karaoke": 59,
   "instrumental": 3,
   "sung": 164,
   "video": 164
@@ -236,11 +236,15 @@
    }
   },
   "5": {
+   "karaoke": {
+    "url": "https://cfp2.jw-cdn.org/a/d46eb5/1/o/sjjc_X_005.mp3",
+    "groesse": 7371655
+   },
+   "titel": "5. Gottes wunderbare Werke",
    "sung": {
     "url": "https://cfp2.jw-cdn.org/a/e2224d/2/o/sjjm_X_005.mp3",
     "groesse": 5486485
    },
-   "titel": "5. Gottes wunderbare Werke",
    "video": {
     "url": "https://cfp2.jw-cdn.org/a/62ef97a/2/o/sjjm_X_005_r720P.mp4",
     "groesse": 6283387
@@ -1653,11 +1657,15 @@
    }
   },
   "120": {
+   "karaoke": {
+    "url": "https://cfp2.jw-cdn.org/a/bb5b538/1/o/sjjc_X_120.mp3",
+    "groesse": 5004835
+   },
+   "titel": "120. So sanft und mild wie Jesus werden",
    "sung": {
     "url": "https://cfp2.jw-cdn.org/a/e7e2536/2/o/sjjm_X_120.mp3",
     "groesse": 4646013
    },
-   "titel": "120. So sanft und mild wie Jesus werden",
    "video": {
     "url": "https://cfp2.jw-cdn.org/a/a10f571/2/o/sjjm_X_120_r720P.mp4",
     "groesse": 5517790
