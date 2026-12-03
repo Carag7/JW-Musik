@@ -1443,13 +1443,23 @@ function setAudioSource(url, keepPlaying) {
   el.audio.load();
 }
 
+/* Das in den Einstellungen gewählte Symbol (Home-Bildschirm) – auch für den kleinen Tesla-Player */
+function chosenIcon() {
+  try {
+    const l = document.querySelector('link[rel="apple-touch-icon"]') || document.querySelector('link[rel~="icon"]');
+    if (l && l.href && !/tesla-icon\.png/.test(l.href)) return l.href;
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/icon/i.test(k)) { const v = localStorage.getItem(k) || ""; if (/^data:image\//.test(v)) return v; if (/^icons\/[\w.-]+\.png$/.test(v)) return new URL(v, location.href).href; } }
+    if (l && l.href) return l.href;
+  } catch { /* egal */ }
+  return "tesla-icon.png";
+}
 function setMediaSession(song) {
   if (!("mediaSession" in navigator) || !song) return;
   navigator.mediaSession.metadata = new MediaMetadata({
     title: `${state.favorites.has(song.id) ? "★ " : ""}${song.title}`,
     artist: "Sing Out Joyfully",
     album: song.category || "Karaoke",
-    artwork: (() => { const art = window.COVERS ? COVERS.artwork(song) : []; return art && art.length ? art : [{ src: "tesla-icon.png", sizes: "96x96", type: "image/png" }]; })()
+    artwork: (() => { const art = window.COVERS ? COVERS.artwork(song) : []; return art && art.length ? art : [{ src: chosenIcon(), sizes: "180x180" }]; })()
   });
   /* Tesla-Tasten: Doppelsignale (<350 ms) ignorieren; die Schutzsperre gegen Endlos-Wechsel gilt nur für automatische Wechsel */
   const mediaStep = (d) => { const t = Date.now(); if (state.lastMediaKey && t - state.lastMediaKey.t < 350 && state.lastMediaKey.d === d) return; state.lastMediaKey = { t, d }; try { el.status.textContent = d > 0 ? "Taste: nächstes Lied" : "Taste: voriges Lied"; } catch { /* egal */ } step(d); };
@@ -1479,8 +1489,8 @@ function setMediaSession(song) {
     if (kv === "7") {   /* „wie die alte Version“: nur zurück/vor/play/pause/Spulen, ohne Sonderlogik */
       navigator.mediaSession.setActionHandler("previoustrack", () => { if (stepAllowed()) step(-1); });
       navigator.mediaSession.setActionHandler("nexttrack", () => { if (stepAllowed()) step(1); });
-      navigator.mediaSession.setActionHandler("play", togglePlay);
-      navigator.mediaSession.setActionHandler("pause", togglePlay);
+      navigator.mediaSession.setActionHandler("play", () => togglePlay("play"));
+      navigator.mediaSession.setActionHandler("pause", () => togglePlay("pause"));
       optional("seekbackward", favSeek() === "back" ? toggleFavorite : () => skip(-skipSec(-1)));
       optional("seekforward", favSeek() === "fwd" ? toggleFavorite : () => skip(skipSec(1)));
       optional("seekto", (details) => { if (details && Number.isFinite(details.seekTime)) el.audio.currentTime = details.seekTime; });
@@ -1488,8 +1498,8 @@ function setMediaSession(song) {
     }
     navigator.mediaSession.setActionHandler("previoustrack", () => keyStep(-1));
     navigator.mediaSession.setActionHandler("nexttrack", () => keyStep(1));
-    navigator.mediaSession.setActionHandler("play", togglePlay);
-    navigator.mediaSession.setActionHandler("pause", togglePlay);
+    navigator.mediaSession.setActionHandler("play", () => togglePlay("play"));
+    navigator.mediaSession.setActionHandler("pause", () => togglePlay("pause"));
     const seekOn = !["1", "6"].includes(kv);
     optional("seekbackward", !seekOn ? null : favSeek() === "back" ? toggleFavorite : (mk === "seek" ? () => skip(-skipSec(-1)) : () => keyStep(-1)));
     optional("seekforward", !seekOn ? null : favSeek() === "fwd" ? toggleFavorite : (mk === "seek" ? () => skip(skipSec(1)) : () => keyStep(1)));
@@ -1641,7 +1651,17 @@ function setupNet() {
   netUi();
 }
 
-function togglePlay() {
+/* Quelle neu laden (z. B. nach Sprachassistent/Grok oder Unterbrechung) und an der alten Stelle weiterspielen */
+function reloadAndPlay() {
+  const time = Math.max(el.audio.currentTime || 0, state.lastTime || 0);
+  setAudioSource(state.currentAudio, true);
+  el.audio.addEventListener("loadedmetadata", () => {
+    try { if (time > 0.5) el.audio.currentTime = time; } catch { /* egal */ }
+    el.audio.play().then(() => { el.play.textContent = "❚❚"; setStatus("Spielt", "is-play"); try { navigator.mediaSession.playbackState = "playing"; } catch { /* egal */ } }).catch(() => { el.play.textContent = "▶"; el.status.textContent = "Wiedergabe blockiert. Tippe noch einmal auf Play."; });
+  }, { once: true });
+}
+function togglePlay(force) {
+  if (force !== "play" && force !== "pause") force = null;
   if (state.skipToggleUntil && Date.now() < state.skipToggleUntil) { state.skipToggleUntil = 0; return; }
   if (state.netErr && navigator.onLine) { reconnect(true); return; }
   if (!state.currentAudio) {
@@ -1655,8 +1675,13 @@ function togglePlay() {
     return;
   }
   if (!el.audio.src) el.audio.src = state.currentAudio;
+  /* Medientasten: „Play“ startet nur, „Pause“ pausiert nur (nach Grok/Sprachassistent kam sonst Play bei laufendem Lied = Pause) */
+  if (force === "play" && !el.audio.paused) return;
+  if (force === "pause" && el.audio.paused) return;
   if (el.audio.paused) {
     state.userPaused = false;
+    const stale = el.audio.error || el.audio.networkState === 3 || (el.audio.readyState === 0 && el.audio.networkState !== 2);
+    if (stale) { el.play.textContent = "❚❚"; reloadAndPlay(); return; }
     el.play.textContent = "❚❚";   // sofort anzeigen, nicht erst wenn die Datei geladen ist
     el.audio.play().then(() => {
       el.play.textContent = "❚❚";
@@ -1664,6 +1689,7 @@ function togglePlay() {
       if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
       requestWakeLock();
     }).catch(() => {
+      if (!state.retryPlay) { state.retryPlay = true; setTimeout(() => { state.retryPlay = false; }, 3000); reloadAndPlay(); return; }
       el.play.textContent = "▶";
       el.status.textContent = "Wiedergabe blockiert. Tippe noch einmal auf Play.";
     });
@@ -4387,26 +4413,26 @@ const PRESETS = [
   { id: "tags", label: "Kleine Art-Kennzeichen (K, ♪, ▶, Z) unter den Liedern", keys: ["srcTags", "srcTagsFade"], def: { srcTags: "0" }, fields: [{ key: "srcTags", o: BOOL, dv: "1" }, { key: "srcTagsFade", t: "nur kurz", o: BOOL, dv: "1" }] },
   { id: "fav", label: "Favoriten-Stern (Ort) und Tesla-Player-Taste", keys: ["favPlace", "favSeek"], def: { favPlace: "both", favSeek: "off" },
     fields: [{ key: "favPlace", t: "Ort", o: [["top", "oben"], ["bottom", "unten"], ["both", "beide"]], dv: "both" }, { key: "favSeek", t: "Taste", o: [["off", "keine"], ["back", "zurück"], ["fwd", "vor"]], dv: "off" }] },
-  { id: "verbar", label: "Art-Buttons immer anzeigen", keys: ["verBarAlways", "verBarFade", "fadeSec"], def: { verBarAlways: "0" }, fields: [{ key: "verBarAlways", o: BOOL, dv: "0" }, { key: "verBarFade", t: "nur kurz", o: BOOL, dv: "1" }, { key: "fadeSec", t: "Sek.", n: [1, 60], dv: "4" }] },
+  { id: "verbar", def: { verBarAlways: "1", verBarFade: "1", fadeSec: "4" }, label: "Art-Buttons immer anzeigen", keys: ["verBarAlways", "verBarFade", "fadeSec"], def: { verBarAlways: "0" }, fields: [{ key: "verBarAlways", o: BOOL, dv: "0" }, { key: "verBarFade", t: "nur kurz", o: BOOL, dv: "1" }, { key: "fadeSec", t: "Sek.", n: [1, 60], dv: "4" }] },
   { id: "srcfilter", label: "Gewählte Art (Karaoke / Instrumental / Video / Zusammenkünfte)", keys: ["srcFilter"] },
   { id: "hold", label: "Lupe und Player-Symbol nur nach langem Drücken", keys: ["holdGuard", "holdHint"], def: { holdGuard: "1" },
     fields: [{ key: "holdGuard", t: "Schutz", o: BOOL, dv: "0" }, { key: "holdHint", t: "Hinweis", o: BOOL, dv: "0" }] },
   { id: "theme", label: "Design (fest, wie Gerät / Tesla oder Sonnenaufgang, Zeiten)", keys: ["themeMode", "theme", "themeDay", "themeNight", "themeShift"], def: { themeMode: "device" },
     fields: [{ key: "themeMode", o: [["manual", "fest"], ["device", "wie Gerät / Tesla"], ["sun", "Sonnenaufgang"]], dv: "manual" }] },
   { id: "fontkar", label: "Schriftgröße Karaoke-Text", keys: [STORAGE.scale], fields: [{ key: STORAGE.scale, n: [10, 200], dv: "42" }] },
-  { id: "lyricalign", label: "Ausrichtung des Karaoke-Textes", keys: ["lyricAlign"], fields: [{ key: "lyricAlign", o: [["skin", "wie Design"], ["left", "links"], ["center", "Mitte"], ["right", "rechts"]], dv: "skin" }] },
-  { id: "rcidle", label: "Fernsteuerung: Abfrage im Ruhezustand (Sekunden)", keys: ["rcIdleSec"], fields: [{ key: "rcIdleSec", n: [2, 60], dv: "10" }] },
+  { id: "lyricalign", def: { lyricAlign: "skin" }, label: "Ausrichtung des Karaoke-Textes", keys: ["lyricAlign"], fields: [{ key: "lyricAlign", o: [["skin", "wie Design"], ["left", "links"], ["center", "Mitte"], ["right", "rechts"]], dv: "skin" }] },
+  { id: "rcidle", def: { rcIdleSec: "10" }, label: "Fernsteuerung: Abfrage im Ruhezustand (Sekunden)", keys: ["rcIdleSec"], fields: [{ key: "rcIdleSec", n: [2, 60], dv: "10" }] },
   { id: "lyricpos", label: "Höhe der aktiven Karaoke-Zeile (% von oben)", keys: ["lyricPos"], fields: [{ key: "lyricPos", n: [5, 95], dv: "33" }] },
-  { id: "cover", label: "Cover anzeigen (neue Cover oder altes Bild)", keys: ["coverMode", "coverFlip"], fields: [{ key: "coverFlip", t: "Drehen", o: BOOL, dv: "1" }, { key: "coverMode", o: [["neu", "neu"], ["alt", "alt"]], dv: "neu" }] },
-  { id: "fontlist", label: "Schriftgröße Auswahlfenster", keys: [STORAGE.listSize], fields: [{ key: STORAGE.listSize, n: [10, 48], dv: "16" }] },
-  { id: "sidebar", label: "Breite des Auswahlfensters (px, 0 = am Handy ganze Breite)", keys: ["sidebarW"], fields: [{ key: "sidebarW", n: [0, 1200], dv: "300" }] },
+  { id: "cover", def: { coverMode: "neu", coverFlip: "1" }, label: "Cover anzeigen (neue Cover oder altes Bild)", keys: ["coverMode", "coverFlip"], fields: [{ key: "coverFlip", t: "Drehen", o: BOOL, dv: "1" }, { key: "coverMode", o: [["neu", "neu"], ["alt", "alt"]], dv: "neu" }] },
+  { id: "fontlist", def: { [STORAGE.listSize]: "20" }, label: "Schriftgröße Auswahlfenster", keys: [STORAGE.listSize], fields: [{ key: STORAGE.listSize, n: [10, 48], dv: "16" }] },
+  { id: "sidebar", def: { sidebarW: "300" }, label: "Breite des Auswahlfensters (px, 0 = am Handy ganze Breite)", keys: ["sidebarW"], fields: [{ key: "sidebarW", n: [0, 1200], dv: "300" }] },
   { id: "topoff", offByDefault: true, label: "Abstand oben (px): Hauptfenster / Einstellungen", keys: ["topOffMain", "topOffSet"], fields: [{ key: "topOffMain", t: "Haupt", n: [0, 300], dv: "0" }, { key: "topOffSet", t: "Einstellungen", n: [0, 300], dv: "0" }] },
   { id: "startgif", label: "Startseite: GIF „Chor“ statt des Bildes", keys: ["startGif"], def: { startGif: "0" }, fields: [{ key: "startGif", o: BOOL, dv: "0" }] },
-  { id: "lupeopt", label: "Lupe-Optionen: LuD+WT einzeln (■) / Liste wiederholen (↻)", keys: ["ludwtSingle", "listRepeat"], fields: [{ key: "ludwtSingle", t: "einzeln", o: BOOL, dv: "0" }, { key: "listRepeat", t: "wiederholen", o: BOOL, dv: "1" }] },
+  { id: "lupeopt", def: { ludwtSingle: "0", listRepeat: "1" }, label: "Lupe-Optionen: LuD+WT einzeln (■) / Liste wiederholen (↻)", keys: ["ludwtSingle", "listRepeat"], fields: [{ key: "ludwtSingle", t: "einzeln", o: BOOL, dv: "0" }, { key: "listRepeat", t: "wiederholen", o: BOOL, dv: "1" }] },
   { id: "themeshown", label: "Designs im Hauptfenster (Auswahl)", keys: ["themeShown", "themeTabs", "themeOrder", "themeTabList", "themeCustom", "themeNames", "themeAll", "themeListMode", "skinProf", "flugPos"] },
-  { id: "skip", label: "Springen zurück / vor (Sekunden)", keys: ["skipSec", "skipBack", "skipFwd"],
+  { id: "skip", def: { skipBack: "15", skipFwd: "15" }, label: "Springen zurück / vor (Sekunden)", keys: ["skipSec", "skipBack", "skipFwd"],
     fields: [{ key: "skipBack", t: "zurück", n: [1, 300], dv: "15" }, { key: "skipFwd", t: "vor", n: [1, 300], dv: "15" }] },
-  { id: "fehl", label: "Fehlend: Prüfung, Hinweis und Anzeige", keys: ["fehlMode", "fehlNotify", "fehlAll"], rx: /^fehl[TL]_/, fields: [{ key: "fehlNotify", t: "Hinweis", o: BOOL, dv: "1" }] },
+  { id: "fehl", def: { fehlNotify: "1" }, label: "Fehlend: Prüfung, Hinweis und Anzeige", keys: ["fehlMode", "fehlNotify", "fehlAll"], rx: /^fehl[TL]_/, fields: [{ key: "fehlNotify", t: "Hinweis", o: BOOL, dv: "1" }] },
   { id: "startshow", label: "Startseite: Anzeige, Übergang und Wechselzeit", keys: ["startShow", "startTrans", "startCar3d", "startSec", "startCarSec", "startFloatSpd"], def: { startShow: "fade", startTrans: "fade", startCar3d: "0", startSec: "8" },
     fields: [{ key: "startShow", t: "Anzeige", o: [["image", "Bild"], ["chor", "Video"], ["carousel", "Karussell"], ["fade", "Überblenden"], ["float", "Schweben"]], dv: "image" }, { key: "startTrans", t: "Übergang", o: [["fade","Überblenden"],["stack","Kartenstapel"],["slide","Schieben"],["zoom","Zoom"],["flip","Drehen"],["mosaic","Mosaik"],["rand","Zufällig"]], dv: "fade" }, { key: "startCar3d", t: "3D", o: BOOL, dv: "1" }, { key: "startSec", t: "Sekunden", n: [2, 120], dv: "6" }] },
   { id: "resume", label: "Nach Rückkehr in den Browser: Pause bleibt Pause", keys: ["resumeMode", "autoTap", "autoMute"], def: { resumeMode: "auto", autoTap: "1", autoMute: "1" },
@@ -4435,7 +4461,7 @@ const PRESETS = [
   { id: "playerlay", label: "Player: Anordnung und Übertragen", keys: ["npLayout", "castMode"] },
   { id: "musiklang", label: "Sprache der Musik und Warnung bei fehlender Sprache", keys: ["musikLang", "langWarnOff"], fields: [{ key: "langWarnOff", t: "Warnung aus", o: BOOL, dv: "0" }] },
   { id: "startdet", label: "Startseite: Animation, Ordner, Reihenfolge", keys: ["startAnim", "startFolders", "startOrder"] },
-  { id: "listen", label: "Mithören und Auswahl-Leiste", keys: ["rcListenStart", "selBar"], fields: [{ key: "rcListenStart", t: "Mithören ruckelfrei", o: BOOL, dv: "0" }, { key: "selBar", t: "Auswahl-Knöpfe in der Leiste", o: BOOL, dv: "0" }] },
+  { id: "listen", def: { rcListenStart: "0", selBar: "0" }, label: "Mithören und Auswahl-Leiste", keys: ["rcListenStart", "selBar"], fields: [{ key: "rcListenStart", t: "Mithören ruckelfrei", o: BOOL, dv: "0" }, { key: "selBar", t: "Auswahl-Knöpfe in der Leiste", o: BOOL, dv: "0" }] },
   { id: "syncmax", label: "Automatisch abgleichen, auch wenn bis zu … Lieder gelöscht wurden", keys: ["sync-auto-max"], def: { "sync-auto-max": "2" }, fields: [{ key: "sync-auto-max", n: [0, 999], dv: "0" }] }
 ];
 /* Themen für die Voreinstellungen: Überschrift, Zeilen und ein ganz kurzer Hinweis je Zeile */
