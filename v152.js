@@ -351,3 +351,40 @@
   const start = () => { ensureBtn(); mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] }); setInterval(sync, 3000); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
+
+/* ---------- v194: Lautstärkeregler (Einstellungen → Allgemein → Wiedergabe; Standard: aus) ---------- */
+(function () {
+  "use strict";
+  const g = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } };
+  const s = (k, v) => { try { localStorage.setItem(k, v); } catch { /* egal */ } };
+  const on = () => g("volCtl", "0") === "1";
+  const lvl = () => Math.max(0, Math.min(100, Number(g("volLevel", "100"))));
+  const media = () => document.querySelectorAll("audio,video");
+  function apply() { const v = on() ? lvl() / 100 : 1; media().forEach((m) => { try { if (Math.abs(m.volume - v) > 0.001) m.volume = v; } catch { /* iOS: nur Gerätetasten */ } }); }
+  function paint() {
+    const bar = document.getElementById("progressBar");
+    let w = document.getElementById("volWrap");
+    if (!on()) { if (w) w.remove(); return; }
+    if (w || !bar || !bar.parentNode) return;
+    w = document.createElement("div"); w.id = "volWrap"; w.style.cssText = "display:flex;align-items:center;gap:10px;margin:6px 0;padding:0 4px";
+    const ic = document.createElement("span"); ic.textContent = "🔈"; ic.setAttribute("aria-hidden", "true");
+    const r = document.createElement("input"); r.type = "range"; r.id = "volSlider"; r.min = "0"; r.max = "100"; r.step = "1"; r.value = String(lvl()); r.setAttribute("aria-label", "Lautstärke"); r.style.flex = "1";
+    const pc = document.createElement("span"); pc.style.cssText = "min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums"; pc.textContent = r.value + " %";
+    r.addEventListener("input", () => { s("volLevel", r.value); pc.textContent = r.value + " %"; ic.textContent = r.value === "0" ? "🔇" : "🔈"; apply(); });
+    w.append(ic, r, pc); bar.parentNode.insertAdjacentElement("afterend", w);
+  }
+  function box() {
+    const ref = document.getElementById("autoPlayBox"); if (!ref || document.getElementById("volBox")) return;
+    const b = document.createElement("div"); b.id = "volBox"; b.className = "autoplay-box"; b.dataset.tab = "allgemein"; b.dataset.sub = "einst";
+    b.innerHTML = '<p class="ap-title">Lautstärke</p><label class="set-row check"><input id="volCtlOpt" type="checkbox" /> Lautstärkeregler im Player anzeigen</label><small class="set-hint">Standardmäßig aus. Mit Haken erscheint unter der Positionsleiste ein Schieberegler für Audio und Video. Auf iPhone und iPad lässt sich die Lautstärke nur mit den Gerätetasten ändern, dort hat der Regler keine Wirkung.</small>';
+    ref.insertAdjacentElement("afterend", b);
+    const cb = b.querySelector("input"); cb.checked = on();
+    cb.addEventListener("change", () => { s("volCtl", cb.checked ? "1" : "0"); apply(); paint(); });
+    const sync = () => { b.hidden = ref.hidden; };
+    sync(); new MutationObserver(sync).observe(ref, { attributes: true, attributeFilter: ["hidden"] });
+  }
+  ["play", "playing", "loadedmetadata", "volumechange"].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && /^(AUDIO|VIDEO)$/.test(e.target.tagName) && ev !== "volumechange") apply(); }, true));
+  const tick = () => { box(); paint(); apply(); };
+  new MutationObserver(tick).observe(document.documentElement, { childList: true, subtree: true });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tick); else tick();
+})();
