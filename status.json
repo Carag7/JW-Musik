@@ -1,7 +1,33 @@
 {
-  "letzter_lauf": "2026-12-14T20:46:51Z",
-  "letzter_erfolg": "2026-12-14T20:46:51Z",
+  "letzter_lauf": "2026-12-14T20:54:43Z",
+  "letzter_erfolg": "2026-12-14T20:54:43Z",
   "laeufe": [
+    {
+      "zeit": "2026-12-14T20:54:43Z",
+      "ok": true,
+      "ausloeser": "schedule",
+      "wochen_gefunden": 28,
+      "fehler": [
+        {
+          "zeit": "2026-12-14T20:53:35Z",
+          "schritt": "Seitenabruf, Option 'requests'",
+          "ziel": "https://wol.jw.org/de/wol/meetings/r10/lp-x/2026/51",
+          "meldung": "Seite ohne erwarteten Inhalt (2007 Zeichen: Titel='', Text=\"JavaScript is disabled In order to continue, we need to verify that you're not a robot. This requires JavaScript. Enable JavaScript and then reload the page.\")"
+        },
+        {
+          "zeit": "2026-12-14T20:53:36Z",
+          "schritt": "Seitenabruf, Option 'requests'",
+          "ziel": "https://wol.jw.org/de/wol/d/r10/lp-x/202026407",
+          "meldung": "Seite ohne erwarteten Inhalt (2007 Zeichen: Titel='', Text=\"JavaScript is disabled In order to continue, we need to verify that you're not a robot. This requires JavaScript. Enable JavaScript and then reload the page.\")"
+        },
+        {
+          "zeit": "2026-12-14T20:53:37Z",
+          "schritt": "Seitenabruf, Option 'requests'",
+          "ziel": "https://wol.jw.org/de/wol/d/r10/lp-x/2026602",
+          "meldung": "Seite ohne erwarteten Inhalt (2007 Zeichen: Titel='', Text=\"JavaScript is disabled In order to continue, we need to verify that you're not a robot. This requires JavaScript. Enable JavaScript and then reload the page.\")"
+        }
+      ]
+    },
     {
       "zeit": "2026-12-14T20:46:51Z",
       "ok": true,
@@ -734,13 +760,6 @@
       "zeit": "2026-10-26T04:48:05Z",
       "ok": true,
       "ausloeser": "schedule",
-      "wochen_gefunden": 28,
-      "fehler": []
-    },
-    {
-      "zeit": "2026-10-23T07:19:28Z",
-      "ok": true,
-      "ausloeser": "workflow_dispatch",
       "wochen_gefunden": 28,
       "fehler": []
     }
