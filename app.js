@@ -1549,6 +1549,7 @@ async function selectSong(index, autoplay) {
   showLyricLink(song);
   updateNeighbors();
   // Fassung wählen (Standard: Karaoke; fehlt sie, wird Instrumental/Video genommen)
+  if (autoplay && (!el.audio.paused || el.audio.ended)) { try { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing"; } catch { /* egal */ } }
   const src = await pickSource(song, state.version);
   if (token !== state.selectToken) return;  // inzwischen anderes Lied gewählt
   state.curVersion = src.version;
@@ -1563,7 +1564,7 @@ async function selectSong(index, autoplay) {
   if (src.fallback) el.status.textContent = src.version === "meeting" ? "Karaoke-MP3 fehlt – Instrumental wird gespielt" : src.version === "sung" ? "Karaoke-MP3 fehlt – Zusammenkünfte-Fassung wird gespielt" : "Karaoke-MP3 fehlt – Video wird gespielt";
   state.currentAudio = url;
   // Beim Weiterschalten nicht pausieren und sofort weiterspielen: sonst springt im Tesla kurz Apple Music ein
-  const keep = Boolean(autoplay) && !el.audio.paused;
+  const keep = Boolean(autoplay) && (!el.audio.paused || el.audio.ended || Date.now() - (state.autoAdvance || 0) < 4000);
   setAudioSource(url, keep);
   if (autoplay) {
     try { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing"; } catch { /* egal */ }
@@ -2170,7 +2171,13 @@ function bindChrome() {
 function autoBlocked(token) {
   if (token !== undefined && token !== state.selectToken) return;
   if (state.userPaused) return;
-  if (lsv("autoMute", "1") !== "1") { el.status.textContent = "Tippe irgendwo auf die Seite, dann startet das Lied."; armTap(); return; }
+  if (lsv("autoMute", "1") !== "1") { el.status.textContent = "Tippe irgendwo auf die Seite, dann startet das Lied."; armTap(true); return; }
+  /* Automatisch weitergeschaltetes Lied (Tesla): erst noch einmal normal versuchen, bevor stumm gestartet wird */
+  if (state.autoAdvance && Date.now() - state.autoAdvance < 15000 && !state.abRetry) {
+    state.abRetry = true; setTimeout(() => { state.abRetry = false; }, 8000);
+    setTimeout(() => { if (token !== undefined && token !== state.selectToken) return; el.audio.play().then(() => { el.play.textContent = "❚❚"; setStatus("Spielt", "is-play"); }).catch(() => autoBlocked(token)); }, 600);
+    return;
+  }
   el.audio.muted = true;
   el.audio.play().then(() => {
     el.play.textContent = "❚❚";
@@ -2187,11 +2194,11 @@ function autoBlocked(token) {
   }).catch(() => {
     el.audio.muted = false;
     el.status.textContent = "Tippe irgendwo auf die Seite, dann startet das Lied.";
-    armTap();
+    armTap(true);
   });
 }
-function armTap() {
-  if (state.armed || state.userPaused || state.everPlayed || lsv("autoTap", "1") !== "1") return;
+function armTap(force) {
+  if (state.armed || state.userPaused || (state.everPlayed && force !== true) || lsv("autoTap", "1") !== "1") return;
   state.armed = true;
   const types = ["pointerdown", "keydown", "touchstart"];
   const arm = (e) => {
@@ -2973,8 +2980,20 @@ function bind() {
       return;
     }
     if ((el.audio.duration || 0) < 2 || !stepAllowed()) return;   // leere/defekte Datei oder Wechsel-Schleife
+    /* Tesla: Wiedergabestatus sofort auf „spielt“ lassen, sonst springt beim Wechsel kurz Apple Musik ein */
+    state.autoAdvance = Date.now();
+    try { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing"; } catch { /* egal */ }
+    const endedIdx = state.index;
     step(1, true);
+    /* Wächter (Auto): Läuft nach dem Wechsel nichts, sofort erneut weiterschalten bzw. abspielen – egal woher die Wiedergabe gestartet wurde */
+    [2500, 6000].forEach((ms) => setTimeout(() => {
+      if (state.userPaused || !el.audio.paused || state.mode === "ludwt" && ludwtSingleOn()) return;
+      if (state.index === endedIdx) { if (stepAllowed()) step(1, true); return; }
+      if (el.audio.readyState >= 2 || el.audio.networkState === 2) { el.audio.muted = el.audio.muted; el.audio.play().then(() => { el.play.textContent = "❚❚"; setStatus("Spielt", "is-play"); }).catch(() => autoBlocked(state.selectToken)); }
+      else if (el.audio.error) { if (stepAllowed()) step(1, true); }
+    }, ms));
   });
+  const skipBroken = () => { if (state.autoAdvance && Date.now() - state.autoAdvance < 45000 && !state.userPaused && !(state.mode === "ludwt" && ludwtSingleOn())) setTimeout(() => { if (el.audio.error && stepAllowed()) { state.autoAdvance = Date.now(); step(1, true); } }, 1500); };
   el.audio.addEventListener("error", () => {
     const song = state.songs[state.index];
     if (state.curVersion && state.curVersion !== "karaoke") {
@@ -2983,6 +3002,7 @@ function bind() {
         ? `Video lässt sich nicht abspielen (Fehler ${c}${c === 4 ? ": Datei nicht gefunden oder Format/Codec nicht unterstützt – bitte als MP4 mit H.264 + AAC ablegen" : ""}).`
         : `${state.curVersion === "sung" ? "Zusammenkünfte-Datei" : (song && song.bes ? "Audio-Datei" : "Instrumental-Datei")} lässt sich nicht abspielen (Fehler ${c}).`;
       if (song && song.bes) { try { const u = new URL(el.audio.currentSrc || el.audio.src); el.status.textContent += ` Quelle: ${u.host}${decodeURIComponent(u.pathname).slice(0, 60)}`; } catch { /* egal */ } }
+      skipBroken();
       return;
     }
     const list = song ? audioCandidates(song) : [];
@@ -2995,6 +3015,7 @@ function bind() {
     }
     const code = el.audio.error ? el.audio.error.code : 0;
     el.status.textContent = `Audio-Fehler ${code}. Datei fehlt im Repository, das iPhone spielt den Release nicht.`;
+    skipBroken();
     if (!document.getElementById("lyricSearchWrap").hidden) {
       document.getElementById("titleIntro").hidden = true;
     }
