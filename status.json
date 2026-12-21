@@ -1,7 +1,33 @@
 {
-  "letzter_lauf": "2026-12-14T20:54:43Z",
-  "letzter_erfolg": "2026-12-14T20:54:43Z",
+  "letzter_lauf": "2026-12-21T11:46:08Z",
+  "letzter_erfolg": "2026-12-21T11:46:08Z",
   "laeufe": [
+    {
+      "zeit": "2026-12-21T11:46:08Z",
+      "ok": true,
+      "ausloeser": "schedule",
+      "wochen_gefunden": 28,
+      "fehler": [
+        {
+          "zeit": "2026-12-21T11:45:00Z",
+          "schritt": "Seitenabruf, Option 'requests'",
+          "ziel": "https://wol.jw.org/de/wol/meetings/r10/lp-x/2026/52",
+          "meldung": "Seite ohne erwarteten Inhalt (2007 Zeichen: Titel='', Text=\"JavaScript is disabled In order to continue, we need to verify that you're not a robot. This requires JavaScript. Enable JavaScript and then reload the page.\")"
+        },
+        {
+          "zeit": "2026-12-21T11:45:01Z",
+          "schritt": "Seitenabruf, Option 'requests'",
+          "ziel": "https://wol.jw.org/de/wol/d/r10/lp-x/202026408",
+          "meldung": "Seite ohne erwarteten Inhalt (2007 Zeichen: Titel='', Text=\"JavaScript is disabled In order to continue, we need to verify that you're not a robot. This requires JavaScript. Enable JavaScript and then reload the page.\")"
+        },
+        {
+          "zeit": "2026-12-21T11:45:03Z",
+          "schritt": "Seitenabruf, Option 'requests'",
+          "ziel": "https://wol.jw.org/de/wol/d/r10/lp-x/2026604",
+          "meldung": "Seite ohne erwarteten Inhalt (2007 Zeichen: Titel='', Text=\"JavaScript is disabled In order to continue, we need to verify that you're not a robot. This requires JavaScript. Enable JavaScript and then reload the page.\")"
+        }
+      ]
+    },
     {
       "zeit": "2026-12-14T20:54:43Z",
       "ok": true,
@@ -755,13 +781,6 @@
           "meldung": "Keine Lieder für 'wachtturm' gefunden (Woche 2026-11-02)"
         }
       ]
-    },
-    {
-      "zeit": "2026-10-26T04:48:05Z",
-      "ok": true,
-      "ausloeser": "schedule",
-      "wochen_gefunden": 28,
-      "fehler": []
     }
   ]
 }
