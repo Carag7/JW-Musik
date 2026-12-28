@@ -1,7 +1,33 @@
 {
-  "letzter_lauf": "2026-12-28T13:01:04Z",
-  "letzter_erfolg": "2026-12-28T13:01:04Z",
+  "letzter_lauf": "2026-12-28T13:08:51Z",
+  "letzter_erfolg": "2026-12-28T13:08:51Z",
   "laeufe": [
+    {
+      "zeit": "2026-12-28T13:08:51Z",
+      "ok": true,
+      "ausloeser": "schedule",
+      "wochen_gefunden": 28,
+      "fehler": [
+        {
+          "zeit": "2026-12-28T13:07:43Z",
+          "schritt": "Seitenabruf, Option 'requests'",
+          "ziel": "https://wol.jw.org/de/wol/meetings/r10/lp-x/2026/53",
+          "meldung": "Seite ohne erwarteten Inhalt (2007 Zeichen: Titel='', Text=\"JavaScript is disabled In order to continue, we need to verify that you're not a robot. This requires JavaScript. Enable JavaScript and then reload the page.\")"
+        },
+        {
+          "zeit": "2026-12-28T13:07:45Z",
+          "schritt": "Seitenabruf, Option 'requests'",
+          "ziel": "https://wol.jw.org/de/wol/d/r10/lp-x/202026409",
+          "meldung": "Seite ohne erwarteten Inhalt (2007 Zeichen: Titel='', Text=\"JavaScript is disabled In order to continue, we need to verify that you're not a robot. This requires JavaScript. Enable JavaScript and then reload the page.\")"
+        },
+        {
+          "zeit": "2026-12-28T13:07:46Z",
+          "schritt": "Seitenabruf, Option 'requests'",
+          "ziel": "https://wol.jw.org/de/wol/d/r10/lp-x/2026605",
+          "meldung": "Seite ohne erwarteten Inhalt (2007 Zeichen: Titel='', Text=\"JavaScript is disabled In order to continue, we need to verify that you're not a robot. This requires JavaScript. Enable JavaScript and then reload the page.\")"
+        }
+      ]
+    },
     {
       "zeit": "2026-12-28T13:01:04Z",
       "ok": true,
@@ -750,32 +776,6 @@
         },
         {
           "zeit": "2026-11-09T05:14:10Z",
-          "schritt": "Aktuelle Woche auswerten",
-          "ziel": "",
-          "meldung": "Keine Lieder für 'wachtturm' gefunden (Woche 2026-11-09)"
-        }
-      ]
-    },
-    {
-      "zeit": "2026-11-09T05:13:38Z",
-      "ok": false,
-      "ausloeser": "schedule",
-      "wochen_gefunden": 0,
-      "fehler": [
-        {
-          "zeit": "2026-11-09T05:12:25Z",
-          "schritt": "Wochenseite auswerten",
-          "ziel": "https://wol.jw.org/de/wol/meetings/r10/lp-x/2026/46",
-          "meldung": "Seite geladen, aber keine Links zu Leben und Dienst / Wachtturm gefunden"
-        },
-        {
-          "zeit": "2026-11-09T05:12:27Z",
-          "schritt": "Aktuelle Woche auswerten",
-          "ziel": "",
-          "meldung": "Keine Lieder für 'leben_und_dienst' gefunden (Woche 2026-11-09)"
-        },
-        {
-          "zeit": "2026-11-09T05:12:27Z",
           "schritt": "Aktuelle Woche auswerten",
           "ziel": "",
           "meldung": "Keine Lieder für 'wachtturm' gefunden (Woche 2026-11-09)"
